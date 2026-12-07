@@ -1,41 +1,359 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Claude Code</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.6;
-      color: #1f2937;
-      background: #f9fafb;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    header, footer { background: #111827; color: #f9fafb; padding: 1rem 2rem; }
-    main { flex: 1; max-width: 960px; width: 100%; margin: 0 auto; padding: 2rem; }
-    h1 { font-size: 1.5rem; }
-    footer { text-align: center; font-size: 0.875rem; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhoneBox · Inicio</title>
 </head>
 <body>
-  <header>
-    <h1>Claude Code</h1>
-  </header>
+<!-- PHONEBOX:START — todo lo que hay entre estas marcas es lo que se pega en el widget "Custom HTML" -->
+<style>
+  /* Inter (licencia SIL OFL, ver fonts/OFL-Inter.txt): la alternativa libre más parecida a San Francisco de Apple.
+     build-page.py incrusta el archivo dentro del widget, así funciona sin conexión. */
+  @font-face {
+    font-family: "Inter";
+    src: url("fonts/inter-latin.woff2") format("woff2");
+    font-weight: 400 800; font-style: normal; font-display: block;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    font-family: Inter, -apple-system, "SF Pro Text", system-ui, sans-serif;
+    font-optical-sizing: auto;  /* letras de titular en tamaños grandes y de texto en pequeños, como SF Display / SF Text */
+    color: #fff;
+    background: #000;
+    -webkit-font-smoothing: antialiased;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    letter-spacing: -0.011em;
+    text-rendering: optimizeLegibility;
+  }
 
-  <main>
-    <p>Página base lista para trabajar.</p>
-  </main>
+  /* ---------- Fondo: degradado tipo fondo de pantalla + carátula difuminada ---------- */
+  #bg, #bg-art, #veil { position: fixed; inset: 0; }
+  #bg {
+    background:
+      radial-gradient(60% 80% at 10% 10%, #3a2a8c 0%, transparent 60%),
+      radial-gradient(50% 70% at 95% 20%, #b0306e 0%, transparent 60%),
+      radial-gradient(70% 70% at 60% 110%, #0e5f8a 0%, transparent 60%),
+      #05060d;
+  }
+  #bg-art {
+    background-size: cover; background-position: center;
+    filter: blur(60px) saturate(1.7) brightness(.75);
+    transform: scale(1.35);
+    opacity: 0; transition: opacity 1.2s ease;
+  }
+  #bg-art.on { opacity: 1; }
+  #veil { background: radial-gradient(120% 120% at 50% 40%, rgba(0,0,0,.05), rgba(0,0,0,.45)); }
 
-  <footer>
-    <p>&copy; 2026 davidgc2008</p>
-  </footer>
+  /* ---------- Distribución ---------- */
+  #home {
+    position: relative;
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, .82fr);
+    grid-template-areas: "clock player rings";
+    align-items: center;
+    gap: 4vmin;
+    padding: 6vmin 6vmin;
+  }
+  @media (orientation: portrait) {
+    #home {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto;
+      grid-template-areas: "clock" "player" "rings";
+      align-content: center;
+      gap: 5vmin;
+    }
+  }
 
-  <script>
-    // Código JavaScript aquí
-  </script>
+  /* Material translúcido estilo widget */
+  .card {
+    background: rgba(18, 18, 22, .5);
+    border-radius: 7vmin;
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 3vmin 8vmin rgba(0,0,0,.25);
+  }
+  .card-body { padding: 5vmin; height: 100%; }
+
+  /* ---------- Reloj (pantalla de bloqueo) ---------- */
+  .clock { grid-area: clock; text-align: center; }
+  .date {
+    font-size: 5vmin; font-weight: 600; letter-spacing: -.01em;
+    color: rgba(255,255,255,.82);
+  }
+  .date::first-letter { text-transform: uppercase; }
+  .time {
+    font-size: 24vmin; font-weight: 700; line-height: .95;
+    letter-spacing: -.045em;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum", "case";  /* los dos puntos centrados en altura con los números, como en iOS */
+    color: rgba(255,255,255,.96);
+    text-shadow: 0 .5vmin 4vmin rgba(0,0,0,.18);
+  }
+
+  /* ---------- Ahora suena ---------- */
+  .player { grid-area: player; height: 78vmin; max-height: 100%; }
+  .player .card-body { display: flex; flex-direction: column; justify-content: space-between; }
+  .np-head { display: flex; gap: 4vmin; align-items: center; min-width: 0; }
+  .art {
+    flex: none;
+    width: 30vmin; height: 30vmin; border-radius: 4.5vmin;
+    background: linear-gradient(145deg, #3a3a40, #1c1c1f);
+    display: grid; place-items: center;
+    overflow: hidden;
+    box-shadow: 0 2vmin 5vmin rgba(0,0,0,.35);
+  }
+  .art svg { width: 42%; height: 42%; fill: rgba(255,255,255,.35); }
+  .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .np-text { min-width: 0; display: flex; flex-direction: column; gap: .8vmin; }
+  .src { font-size: 3.2vmin; font-weight: 600; color: rgba(255,255,255,.5); display: flex; align-items: center; gap: 1.2vmin; }
+  .src .eq { display: inline-flex; gap: .5vmin; align-items: flex-end; height: 2.6vmin; }
+  .src .eq i { width: .7vmin; background: currentColor; border-radius: .4vmin; height: 40%; animation: eq 1s ease-in-out infinite; }
+  .src .eq i:nth-child(2) { animation-delay: -.3s; } .src .eq i:nth-child(3) { animation-delay: -.6s; }
+  .paused .src .eq i, .idle .src .eq i { animation: none; height: 30%; }
+  @keyframes eq { 0%,100% { height: 30%; } 50% { height: 100%; } }
+  .song { font-size: 5.6vmin; font-weight: 700; line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .artist { font-size: 4.6vmin; font-weight: 500; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .scrub { display: flex; flex-direction: column; gap: 1.4vmin; }
+  .track { height: 1.3vmin; border-radius: 1vmin; background: rgba(255,255,255,.2); overflow: hidden; }
+  .track i { display: block; height: 100%; width: 0; background: rgba(255,255,255,.88); border-radius: inherit; }
+  .times { display: flex; justify-content: space-between; font-size: 3vmin; font-weight: 600; color: rgba(255,255,255,.45); font-variant-numeric: tabular-nums; }
+  .idle .scrub { visibility: hidden; }
+
+  .controls { display: flex; justify-content: space-evenly; align-items: center; }
+  .controls button {
+    background: none; border: none; color: #fff; cursor: pointer;
+    width: 15vmin; height: 13vmin; border-radius: 4vmin;
+    display: grid; place-items: center;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .controls button:active { transform: scale(.86); background: rgba(255,255,255,.12); }
+  .controls svg { fill: currentColor; }
+  .controls .skip svg { width: 10vmin; height: 10vmin; }
+  .controls .main svg { width: 11vmin; height: 11vmin; }
+
+  /* ---------- Anillos (CPU / RAM / GPU) ---------- */
+  .rings { grid-area: rings; height: 78vmin; max-height: 100%; }
+  .rings .card-body { display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+  .rings svg.ring { width: 44vmin; height: 44vmin; transform: rotate(-90deg); overflow: visible; }
+  .ring circle { fill: none; stroke-width: 10; stroke-linecap: round; }
+  .ring .bgc { opacity: .3; }
+  .ring .val { stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .8s cubic-bezier(.3,.7,.2,1); }
+  .legend { width: 100%; display: flex; flex-direction: column; gap: 1.2vmin; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 2vmin; }
+  .row .k { font-size: 3.6vmin; font-weight: 600; }
+  .row .v { font-size: 4.8vmin; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .row .v small { font-size: 3vmin; font-weight: 600; color: rgba(255,255,255,.5); margin-left: .8vmin; }
+  .c-cpu { color: #fa114f; stroke: #fa114f; }
+  .c-ram { color: #a6ff00; stroke: #a6ff00; }
+  .c-gpu { color: #00e4ff; stroke: #00e4ff; }
+
+  @media (orientation: portrait) {
+    .player, .rings { height: auto; }
+    .player .card-body { gap: 4vmin; }
+    .rings .card-body { flex-direction: row; gap: 6vmin; }
+    .rings svg.ring { width: 30vmin; height: 30vmin; flex: none; }
+    .time { font-size: 30vmin; }
+  }
+</style>
+
+<div id="bg"></div>
+<div id="bg-art"></div>
+<div id="veil"></div>
+
+<div id="home">
+  <section class="clock">
+    <div class="date" id="date"></div>
+    <div class="time" id="time">--:--</div>
+  </section>
+
+  <section class="player card idle" id="player">
+    <div class="card-body">
+      <div class="np-head">
+        <div class="art" id="art"></div>
+        <div class="np-text">
+          <div class="src"><span class="eq"><i></i><i></i><i></i></span><span id="src">Música</span></div>
+          <div class="song" id="song">No se está reproduciendo</div>
+          <div class="artist" id="artist">&nbsp;</div>
+        </div>
+      </div>
+      <div class="scrub">
+        <div class="track"><i id="bar"></i></div>
+        <div class="times"><span id="pos">0:00</span><span id="left">-0:00</span></div>
+      </div>
+      <div class="controls">
+        <button class="skip" data-run="media-prev" aria-label="Anterior">
+          <svg viewBox="0 0 24 24"><path d="M11.5 6.6v10.8c0 .8-.9 1.3-1.6.8L2.4 13a1.2 1.2 0 0 1 0-2l7.5-5.2c.7-.5 1.6 0 1.6.8Zm10 0v10.8c0 .8-.9 1.3-1.6.8L12.4 13a1.2 1.2 0 0 1 0-2l7.5-5.2c.7-.5 1.6 0 1.6.8Z"/></svg>
+        </button>
+        <button class="main" data-run="media-playpause" aria-label="Reproducir / pausa">
+          <svg viewBox="0 0 24 24" id="pp"></svg>
+        </button>
+        <button class="skip" data-run="media-next" aria-label="Siguiente">
+          <svg viewBox="0 0 24 24"><path d="M2.5 6.6v10.8c0 .8.9 1.3 1.6.8l7.5-5.2a1.2 1.2 0 0 0 0-2L4.1 5.8c-.7-.5-1.6 0-1.6.8Zm10 0v10.8c0 .8.9 1.3 1.6.8l7.5-5.2a1.2 1.2 0 0 0 0-2l-7.5-5.2c-.7-.5-1.6 0-1.6.8Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="rings card">
+    <div class="card-body">
+      <svg class="ring" viewBox="0 0 100 100">
+        <circle class="bgc c-cpu" cx="50" cy="50" r="44"/><circle class="val c-cpu" id="r-cpu" cx="50" cy="50" r="44" pathLength="100"/>
+        <circle class="bgc c-ram" cx="50" cy="50" r="32"/><circle class="val c-ram" id="r-ram" cx="50" cy="50" r="32" pathLength="100"/>
+        <circle class="bgc c-gpu" cx="50" cy="50" r="20"/><circle class="val c-gpu" id="r-gpu" cx="50" cy="50" r="20" pathLength="100"/>
+      </svg>
+      <div class="legend">
+        <div class="row"><span class="k c-cpu">CPU</span><span class="v" id="v-cpu">--</span></div>
+        <div class="row"><span class="k c-ram">RAM</span><span class="v" id="v-ram">--</span></div>
+        <div class="row"><span class="k c-gpu">GPU</span><span class="v" id="v-gpu">--</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // Atajos de PhoneBox que usan los botones de música (Ajustes › Shortcuts, tipo "teclas"):
+  //   media-prev → prevtrack · media-playpause → playpause · media-next → nexttrack
+
+  // Fuera de PhoneBox (abriendo el archivo en el navegador) no existe window.phonebox:
+  // se crea uno de prueba con datos de ejemplo para poder ver el diseño.
+  if (!window.phonebox) {
+    var demoState = {
+      pc: { cpu: 27, ramUsedGb: 11.5, ramTotalGb: 16, gpus: [{ name: 'NVIDIA GeForce RTX 3060', util: 41, temp: 47 }] },
+      media: { app: 'Chrome', title: 'Canción de ejemplo', artist: 'Artista', playing: true, posMs: 63000, durMs: 214000, artId: 0 },
+    };
+    window.phonebox = {
+      data: { state: demoState },
+      on: function (k, fn) {
+        if (k !== 'state') return;
+        setInterval(function () {
+          demoState.pc.cpu = 10 + Math.random() * 50;
+          demoState.pc.gpus[0].util = 20 + Math.random() * 50;
+          fn(demoState);
+        }, 1500);
+        fn(demoState);
+      },
+      run: function (id) { if (id === 'media-playpause') demoState.media.playing = !demoState.media.playing; },
+      goto: function () {},
+    };
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var NOTE = '<svg viewBox="0 0 24 24"><path d="M19 3v11.6a3.4 3.4 0 1 1-2-3.1V7.3l-8 1.8v7.5a3.4 3.4 0 1 1-2-3.1V5.6c0-.5.3-.9.8-1l10-2.2c.6-.1 1.2.3 1.2 1Z"/></svg>';
+  var PLAY = '<path d="M7 4.9v14.2c0 .9 1 1.5 1.8 1l11.3-7.1c.7-.4.7-1.5 0-2L8.8 3.9C8 3.4 7 4 7 4.9Z"/>';
+  var PAUSE = '<rect x="5.5" y="4" width="4.6" height="16" rx="1.4"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.4"/>';
+  $('art').innerHTML = NOTE;
+
+  // ---------- Reloj ----------
+  function tick() {
+    var now = new Date();
+    $('time').textContent = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    $('date').textContent = now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  // ---------- Música (lo que suena en el PC) ----------
+  var media = null, mediaAt = 0, lastArt = null;
+
+  document.querySelectorAll('[data-run]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      phonebox.run(b.dataset.run);
+      // respuesta inmediata al pulsar play/pausa, sin esperar al siguiente dato del PC
+      if (b.dataset.run === 'media-playpause' && media) {
+        media.posMs = curPos(); mediaAt = Date.now();
+        media.playing = !media.playing; drawPlayIcon();
+      }
+    });
+  });
+
+  function fmt(ms) {
+    var s = Math.max(0, Math.floor((ms || 0) / 1000));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function curPos() {
+    if (!media) return 0;
+    var p = media.posMs || 0;
+    if (media.playing) p += (Date.now() - mediaAt) * (media.playbackRate || 1);
+    return media.durMs ? Math.min(p, media.durMs) : p;
+  }
+  function drawPlayIcon() {
+    var playing = !!(media && media.playing);
+    $('pp').innerHTML = playing ? PAUSE : PLAY;
+    $('player').classList.toggle('paused', !playing);
+  }
+  function drawProgress() {
+    if (!media || !media.durMs) return;
+    var p = curPos();
+    $('bar').style.width = (p / media.durMs * 100) + '%';
+    $('pos').textContent = fmt(p);
+    $('left').textContent = '-' + fmt(media.durMs - p);
+  }
+  setInterval(drawProgress, 500);
+
+  function showArt(m) {
+    var key = m && m.title ? m.artId + '|' + m.title : null;
+    if (key === lastArt) return;
+    lastArt = key;
+    var box = $('art'), bg = $('bg-art');
+    box.innerHTML = NOTE; bg.classList.remove('on');
+    if (!key) return;
+    // La carátula la sirve el agente de PhoneBox; si no se puede cargar se queda la nota musical.
+    var url = '/agent/api/art?v=' + encodeURIComponent(m.artId);
+    var img = new Image();
+    img.onload = function () {
+      if (lastArt !== key) return;
+      box.innerHTML = ''; box.appendChild(img);
+      bg.style.backgroundImage = 'url("' + url + '")'; bg.classList.add('on');
+    };
+    img.src = url;
+  }
+
+  function updateMedia(m) {
+    var has = m && m.title;
+    $('player').classList.toggle('idle', !has || !m.durMs);
+    if (!has) {
+      media = null;
+      $('song').textContent = 'No se está reproduciendo';
+      $('artist').innerHTML = '&nbsp;';
+      $('src').textContent = 'Música';
+      drawPlayIcon(); showArt(null);
+      return;
+    }
+    media = { playing: !!m.playing, posMs: m.posMs, durMs: m.durMs, playbackRate: m.playbackRate };
+    mediaAt = Date.now();
+    $('song').textContent = m.title;
+    $('artist').textContent = m.artist || m.album || ' ';
+    $('src').textContent = m.app || 'Música';
+    drawPlayIcon(); drawProgress(); showArt(m);
+  }
+  drawPlayIcon();
+
+  // ---------- CPU / RAM / GPU ----------
+  function ring(id, pct, html) {
+    var ok = pct != null && isFinite(pct);
+    $('r-' + id).style.strokeDashoffset = ok ? 100 - Math.max(0, Math.min(100, pct)) : 100;
+    $('v-' + id).innerHTML = ok ? html : '--';
+  }
+
+  phonebox.on('state', function (s) {
+    if (!s) return;
+    updateMedia(s.media);
+
+    var pc = s.pc || {};
+    ring('cpu', pc.cpu, Math.round(pc.cpu) + '%');
+
+    var ramPct = pc.ramTotalGb ? pc.ramUsedGb / pc.ramTotalGb * 100 : null;
+    ring('ram', ramPct, Math.round(ramPct) + '%<small>' + (pc.ramUsedGb || 0).toFixed(1) + ' GB</small>');
+
+    var g = (pc.gpus && pc.gpus[0]) || pc.gpu;
+    ring('gpu', g && g.util, g ? Math.round(g.util) + '%' + (g.temp != null ? '<small>' + Math.round(g.temp) + '°</small>' : '') : '');
+  });
+</script>
+<!-- PHONEBOX:END -->
 </body>
 </html>
