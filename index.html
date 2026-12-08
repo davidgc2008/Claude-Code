@@ -152,6 +152,40 @@
   .c-ram { color: #a6ff00; stroke: #a6ff00; }
   .c-gpu { color: #00e4ff; stroke: #00e4ff; }
 
+  /* ---------- Tarjeta de IA bajo el reloj: cuotas de Claude + sesiones abiertas (estilo widget de iOS) ---------- */
+  .clock { display: flex; flex-direction: column; align-items: stretch; gap: 4vmin; }
+  .clock.with-ai .time { font-size: 18vmin; }
+  .ai { display: none; text-align: left; }
+  .ai.on { display: block; }
+  .ai .card-body { padding: 3.8vmin 4.4vmin; display: flex; flex-direction: column; gap: 2.6vmin; }
+  .ai-head { display: flex; align-items: center; gap: 1.6vmin; font-size: 3.2vmin; font-weight: 600; color: rgba(255,255,255,.6); }
+  .ai-head .dot { width: 4.2vmin; height: 4.2vmin; border-radius: 1.2vmin; background: linear-gradient(145deg, #e8875f, #c8643c); display: grid; place-items: center; flex: none; }
+  .ai-head .dot svg { width: 62%; height: 62%; fill: #fff; }
+  .ai-head b { color: rgba(255,255,255,.95); font-weight: 700; }
+  .ai-head .upd { margin-left: auto; font-size: 2.7vmin; font-weight: 500; color: rgba(255,255,255,.4); font-variant-numeric: tabular-nums; }
+  #ai-rows { display: flex; flex-direction: column; gap: 2.2vmin; }
+  .q { display: flex; flex-direction: column; gap: 1vmin; }
+  .q-top { display: flex; align-items: baseline; justify-content: space-between; gap: 2vmin; }
+  .q-top .k { font-size: 3.2vmin; font-weight: 600; color: rgba(255,255,255,.85); }
+  .q-top .v { font-size: 4vmin; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .q-top .k small { font-size: 2.6vmin; font-weight: 500; color: rgba(255,255,255,.42); margin-left: 1vmin; }
+  .q-bar { height: 1.2vmin; border-radius: 1vmin; background: rgba(255,255,255,.16); overflow: hidden; }
+  .q-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: #30d158; transition: width .8s cubic-bezier(.3,.7,.2,1), background .4s; }
+  .q-bar i.warn { background: #ff9f0a; } .q-bar i.crit { background: #ff453a; }
+
+  /* sesiones: una línea por sesión, como una lista de iOS */
+  .sess { border-top: 1px solid rgba(255,255,255,.1); padding-top: 2.2vmin; display: flex; flex-direction: column; gap: 1.4vmin; }
+  .sess-row { display: flex; align-items: center; gap: 1.8vmin; min-width: 0; font-size: 3vmin; }
+  .sess-row .st { width: 1.8vmin; height: 1.8vmin; border-radius: 50%; flex: none; background: rgba(255,255,255,.35); }
+  .sess-row.busy .st { background: #0a84ff; animation: pulse 1.4s ease-in-out infinite; }
+  .sess-row.waiting .st { background: #ff9f0a; }
+  .sess-row.failed .st { background: #ff453a; }
+  .sess-row.completed .st { background: #30d158; }
+  .sess-row .nm { flex: 1; min-width: 0; font-weight: 600; color: rgba(255,255,255,.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sess-row .tx { flex: none; font-weight: 500; color: rgba(255,255,255,.45); }
+  .sess-none, .sess-more { font-size: 2.8vmin; font-weight: 500; color: rgba(255,255,255,.42); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
   @media (orientation: portrait) {
     .player, .rings { height: auto; }
     .player .card-body { gap: 4vmin; }
@@ -169,6 +203,13 @@
   <section class="clock">
     <div class="date" id="date"></div>
     <div class="time" id="time">--:--</div>
+    <div class="ai card" id="ai">
+      <div class="card-body">
+        <div class="ai-head"><span class="dot"><svg viewBox="0 0 24 24"><path d="M12 2.5l1.9 6.1 6.1 1.9-6.1 1.9L12 18.5l-1.9-6.1L4 10.5l6.1-1.9z"/></svg></span><b id="ai-name">Claude</b><span id="ai-plan"></span><span class="upd" id="ai-upd"></span></div>
+        <div id="ai-rows"></div>
+        <div class="sess" id="sess"></div>
+      </div>
+    </div>
   </section>
 
   <section class="player card idle" id="player">
@@ -226,9 +267,17 @@
       pc: { cpu: 27, ramUsedGb: 11.5, ramTotalGb: 16, gpus: [{ name: 'NVIDIA GeForce RTX 3060', util: 41, temp: 47 }] },
       media: { app: 'Chrome', title: 'Canción de ejemplo', artist: 'Artista', playing: true, posMs: 63000, durMs: 214000, artId: 0 },
     };
+    var demoQuotas = { providers: [{ id: 'claude', name: 'Claude', plan: 'Pro', updatedAt: Date.now(), limits: [
+      { label: '5-hour session', percent: 34, resetsAt: Date.now() + 2.5 * 3600000 },
+      { label: 'Weekly', percent: 8, resetsAt: Date.now() + 3 * 86400000 }] }] };
+    var demoWork = { sessions: [
+      { id: 'a', tool: 'claude', status: 'busy', project: 'Claude-Code', since: Date.now() - 4 * 60000 },
+      { id: 'b', tool: 'claude', status: 'waiting', project: 'phonebox-widget', since: Date.now() - 60000 }] };
     window.phonebox = {
       data: { state: demoState },
       on: function (k, fn) {
+        if (k === 'quotas') return fn(demoQuotas);
+        if (k === 'work') return fn(demoWork);
         if (k !== 'state') return;
         setInterval(function () {
           demoState.pc.cpu = 10 + Math.random() * 50;
@@ -332,6 +381,64 @@
     drawPlayIcon(); drawProgress(); showArt(m);
   }
   drawPlayIcon();
+
+  // ---------- IA: cuotas de Claude y sesiones abiertas ----------
+  // PhoneBox manda al widget los datos "quotas" (lo de la página AI quotas) y "work" (lo de la página Sessions).
+  var Q_NAMES = { '5-hour session': 'Sesión (5 h)', 'Weekly': 'Semanal', 'Weekly (Opus)': 'Semanal · Opus', 'Weekly (Sonnet)': 'Semanal · Sonnet' };
+  var S_ORDER = { waiting: 0, failed: 1, busy: 2, shell: 3, completed: 4, stopped: 4, idle: 5, unknown: 6 };
+  var S_TEXT = { busy: 'Trabajando', waiting: 'Te espera', failed: 'Error', completed: 'Terminada', stopped: 'Parada', shell: 'Terminal', idle: 'En reposo', unknown: '—' };
+  var hasQuotas = false;
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function qReset(ts) {
+    if (!ts) return '';
+    var min = Math.round((ts - Date.now()) / 60000);
+    if (min <= 0) return 'ahora';
+    if (min < 60) return min + ' min';
+    if (min < 24 * 60) return Math.floor(min / 60) + ' h ' + (min % 60) + ' min';
+    return new Date(ts).toLocaleDateString('es-ES', { weekday: 'short' }) + ' ' + new Date(ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  }
+  function showAi() {
+    var on = hasQuotas || $('sess').innerHTML !== '';
+    $('ai').classList.toggle('on', on);
+    document.querySelector('.clock').classList.toggle('with-ai', on);
+  }
+  function drawQuotas(data) {
+    var list = (data && data.providers) || [];
+    var p = list.filter(function (x) { return x && x.id === 'claude'; })[0] || list[0];
+    var lim = p ? (p.limits || []).filter(function (l) { return l && l.percent != null; }) : [];
+    hasQuotas = lim.length > 0;
+    if (hasQuotas) {
+      $('ai-name').textContent = p.name || 'IA';
+      $('ai-plan').textContent = p.plan ? '· ' + p.plan : '';
+      $('ai-upd').textContent = p.updatedAt ? new Date(p.updatedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
+      $('ai-rows').innerHTML = lim.slice(0, 2).map(function (l) {
+        var pct = Math.max(0, Math.min(100, Math.round(l.percent)));
+        var cls = pct >= 90 || l.severity === 'critical' ? 'crit' : (pct >= 70 || l.severity === 'warning' ? 'warn' : '');
+        return '<div class="q"><div class="q-top"><span class="k">' + esc(Q_NAMES[l.label] || l.label) +
+          (l.resetsAt ? '<small>' + qReset(l.resetsAt) + '</small>' : '') + '</span><span class="v">' + pct + '%</span></div>' +
+          '<div class="q-bar"><i class="' + cls + '" style="width:' + pct + '%"></i></div></div>';
+      }).join('');
+    }
+    $('ai-rows').style.display = hasQuotas ? '' : 'none';
+    showAi();
+  }
+  function drawWork(w) {
+    var list = ((w && w.sessions) || []).slice().sort(function (a, b) {
+      return ((S_ORDER[a.status] != null ? S_ORDER[a.status] : 9) - (S_ORDER[b.status] != null ? S_ORDER[b.status] : 9)) || ((b.since || 0) - (a.since || 0));
+    });
+    var html = list.slice(0, 2).map(function (s) {
+      return '<div class="sess-row ' + esc(s.status) + '"><span class="st"></span><span class="nm">' + esc(s.title || s.project || s.name || 'Sesión') +
+        '</span><span class="tx">' + esc(S_TEXT[s.status] || S_TEXT.idle) + '</span></div>';
+    }).join('');
+    if (list.length > 2) html += '<div class="sess-more">+' + (list.length - 2) + ' más</div>';
+    if (!list.length) html = hasQuotas ? '<div class="sess-none">Sin sesiones abiertas</div>' : '';
+    $('sess').innerHTML = html;
+    $('sess').style.borderTop = hasQuotas ? '' : 'none';
+    showAi();
+  }
+  phonebox.on('quotas', drawQuotas);
+  phonebox.on('work', drawWork);
+  setInterval(function () { if (phonebox.data && phonebox.data.quotas) drawQuotas(phonebox.data.quotas); }, 60000);
 
   // ---------- CPU / RAM / GPU ----------
   function ring(id, pct, html) {
